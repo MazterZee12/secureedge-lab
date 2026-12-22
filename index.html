@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>SecureEdge Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#f9fafb; --surface:#fff; --text:#1d2939; --muted:#667085; --faint:#98a2b3;
+    --border:#e4e7ec; --hover:#f2f4f7; --active:#ecf3ff; --soft:#f2f4f7;
+    --brand:#465fff; --brand-dark:#3641f5; --orange:#f79009;
+    --green:#12b76a; --green-text:#027a48; --green-soft:#ecfdf3;
+    --amber:#f79009; --amber-text:#b54708; --amber-soft:#fffaeb;
+    --red:#f04438; --red-text:#b42318; --red-soft:#fef3f2;
+    --blue-soft:#ecf3ff;
+    --shadow:0 1px 2px rgba(16,24,40,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#101828; --surface:#151f31; --text:#f2f4f7; --muted:#98a2b3; --faint:#667085;
+      --border:#1d2939; --hover:rgba(255,255,255,.05); --active:rgba(70,95,255,.14); --soft:rgba(255,255,255,.05);
+      --brand:#7592ff; --brand-dark:#465fff; --orange:#fdb022;
+      --green:#32d583; --green-text:#32d583; --green-soft:rgba(18,183,106,.12);
+      --amber:#fdb022; --amber-text:#fdb022; --amber-soft:rgba(247,144,9,.12);
+      --red:#f97066; --red-text:#f97066; --red-soft:rgba(240,68,56,.12);
+      --blue-soft:rgba(70,95,255,.14);
+      --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:15px;line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .layout{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh}
+
+  /* Sidebar */
+  .sidebar{
+    position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface);
+    border-right:1px solid var(--border);padding:32px 20px;
+    display:flex;flex-direction:column;z-index:50;
+  }
+  .brand{display:flex;align-items:center;gap:12px;padding:0 8px 32px}
+  .brand .logo{
+    width:36px;height:36px;border-radius:9px;background:var(--brand);color:#fff;
+    display:grid;place-items:center;flex:none;
+  }
+  .brand .logo svg{width:20px;height:20px}
+  .brand h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em;white-space:nowrap}
+  .brand p{margin:0;font-size:13px;color:var(--muted);white-space:nowrap}
+  .menu-label{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--faint);padding:0 12px;margin:0 0 12px}
+  nav{display:flex;flex-direction:column;gap:4px}
+  .nav-btn{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    padding:10px 12px;border-radius:8px;color:var(--text);font-weight:500;font-size:15px;
+  }
+  .nav-btn:hover{background:var(--hover)}
+  .nav-btn.active{background:var(--active);color:var(--brand)}
+  .nav-btn .count{
+    margin-left:auto;font-size:12px;font-weight:600;color:var(--red-text);
+    background:var(--red-soft);border-radius:999px;padding:1px 8px;
+  }
+  .side-card{
+    margin-top:auto;background:var(--soft);border-radius:16px;padding:20px;
+  }
+  .side-card b{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px}
+  .side-card b i{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:none}
+  .side-card p{margin:6px 0 0;font-size:13.5px;color:var(--muted);line-height:1.55}
+  .backdrop{display:none}
+
+  /* Header */
+  main{min-width:0;display:flex;flex-direction:column}
+  .header{
+    position:sticky;top:0;z-index:30;background:var(--surface);
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;gap:16px;padding:14px 32px;
+  }
+  .icon-btn{
+    width:44px;height:44px;border:1px solid var(--border);border-radius:8px;
+    display:grid;place-items:center;color:var(--muted);background:var(--surface);flex:none;position:relative;
+  }
+  .icon-btn:hover{background:var(--hover);color:var(--text)}
+  .icon-btn .bell-count{
+    position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;
+    border-radius:999px;background:var(--red);color:#fff;
+    font-size:11px;font-weight:600;display:grid;place-items:center;
+  }
+  .header-search{position:relative;flex:0 1 430px;min-width:0}
+  .header-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--faint);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+  .header-search input{
+    width:100%;height:44px;padding:0 52px 0 44px;border:1px solid var(--border);
+    border-radius:8px;background:transparent;font-size:14.5px;
+  }
+  .header-search input::placeholder{color:var(--faint)}
+  .header-search input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--blue-soft)}
+  .header-search kbd{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    font-family:inherit;font-size:12px;color:var(--faint);
+    border:1px solid var(--border);border-radius:5px;padding:1px 7px;background:var(--soft);
+  }
+  .header-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .live{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px;white-space:nowrap}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+  .live.paused i{background:var(--amber)}
+  .btn{
+    padding:9px 16px;border:1px solid var(--border);border-radius:8px;
+    background:var(--surface);font-weight:500;font-size:14px;box-shadow:var(--shadow);white-space:nowrap;
+  }
+  .btn:hover{background:var(--hover)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .profile{display:flex;align-items:center;gap:10px}
+  .profile .avatar{
+    width:40px;height:40px;border-radius:50%;background:var(--blue-soft);color:var(--brand);
+    display:grid;place-items:center;font-weight:600;font-size:15px;flex:none;
+  }
+  .profile span{font-weight:500;font-size:14.5px}
+
+  /* Content */
+  .content{width:100%;max-width:1400px;margin:0 auto;padding:24px 32px 40px}
+  .page-head{margin-bottom:24px}
+  .page-head h2{font-size:24px;font-weight:600;margin:0;letter-spacing:-.01em}
+  .page-head .sub{margin:2px 0 0;color:var(--muted)}
+  .view{display:flex;flex-direction:column;gap:24px}
+  .view[hidden]{display:none}
+
+  /* Metric cards */
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:var(--shadow)}
+  .stat .icon-box{
+    width:48px;height:48px;border-radius:12px;background:var(--soft);color:var(--text);
+    display:grid;place-items:center;margin-bottom:20px;
+  }
+  .stat .icon-box svg{width:24px;height:24px}
+  .stat .label{color:var(--muted);font-size:14px;margin-bottom:8px}
+  .stat-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .stat .value{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat .value small{font-size:14px;font-weight:400;color:var(--muted)}
+  .badge{
+    display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:500;
+    border-radius:999px;padding:2px 10px;white-space:nowrap;
+  }
+  .badge.green{background:var(--green-soft);color:var(--green-text)}
+  .badge.red{background:var(--red-soft);color:var(--red-text)}
+  .badge.amber{background:var(--amber-soft);color:var(--amber-text)}
+
+  /* Panels */
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;min-width:0;box-shadow:var(--shadow)}
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .panel-head h3{font-size:18px;font-weight:600;margin:0}
+  .panel-head p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .link{color:var(--brand);font-weight:500;font-size:14px;padding:2px 0;white-space:nowrap}
+  .link:hover{text-decoration:underline}
+  .cols{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:24px;align-items:start}
+  .cols-even{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+
+  /* Chart */
+  .range{display:inline-flex;background:var(--soft);border-radius:8px;padding:4px;gap:2px}
+  .range button{padding:5px 14px;font-size:13.5px;color:var(--muted);font-weight:500;border-radius:6px}
+  .range button.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+  .legend{display:flex;gap:24px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-bottom:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+  .legend b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .chart-box{position:relative}
+  #chart{width:100%;height:auto;display:block}
+  .tip{
+    position:absolute;pointer-events:none;opacity:0;transition:opacity .1s;
+    background:var(--text);color:var(--bg);border-radius:8px;padding:6px 10px;
+    font-size:12.5px;line-height:1.5;white-space:nowrap;transform:translate(-50%,calc(-100% - 10px));
+  }
+  .chart-foot{display:flex;gap:32px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:16px;margin-top:12px}
+  .chart-foot div b{display:block;font-weight:600;font-variant-numeric:tabular-nums}
+  .chart-foot div span{color:var(--muted);font-size:13px}
+
+  /* Alerts */
+  .alert-row{
+    display:flex;gap:12px;width:100%;text-align:left;align-items:flex-start;
+    padding:14px 12px;border-radius:12px;
+  }
+  .alert-row + .alert-row{border-top:1px solid var(--border)}
+  .alert-row:hover{background:var(--hover)}
+  .alert-row.selected{background:var(--blue-soft)}
+  .alert-row .dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
+  .dot.critical{background:var(--red)} .dot.high{background:var(--amber)} .dot.medium{background:var(--brand)}
+  .alert-row b{font-weight:500;display:block;line-height:1.4}
+  .alert-row small{color:var(--muted);display:block;margin-top:1px;font-size:13px}
+  .alert-row .done{margin-left:auto;flex:none}
+  .detail p{margin:0 0 12px}
+  .detail .rec{color:var(--muted)}
+  .detail .rec b{color:var(--text);font-weight:600}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
+
+  /* Table */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:520px}
+  th{
+    text-align:left;font-size:12.5px;font-weight:500;color:var(--muted);
+    padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;
+  }
+  td{padding:14px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  td:first-child,th:first-child{padding-left:0}
+  td:last-child,th:last-child{padding-right:0}
+  .dev-name{font-weight:500}
+  .dev-id{color:var(--faint);font-size:12.5px}
+  .status{
+    display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:12.5px;
+    border-radius:999px;padding:2px 10px;white-space:nowrap;
+  }
+  .status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .status.online{background:var(--green-soft);color:var(--green-text)}
+  .status.stale{background:var(--amber-soft);color:var(--amber-text)}
+  .status.untrusted{background:var(--red-soft);color:var(--red-text)}
+  .trust{font-variant-numeric:tabular-nums}
+  .trust.low{color:var(--red-text);font-weight:600}
+  .empty{padding:28px 0;text-align:center;color:var(--muted)}
+
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .filter{padding:7px 14px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-weight:500;font-size:13.5px;background:var(--surface)}
+  .filter:hover{color:var(--text)}
+  .filter.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .search{
+    flex:1 1 200px;min-width:0;padding:9px 14px;border:1px solid var(--border);
+    border-radius:8px;background:transparent;font-size:14.5px;
+  }
+  .search::placeholder{color:var(--faint)}
+  .search:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--blue-soft)}
+
+  .defs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  .defs p{margin:8px 0 0;color:var(--muted)}
+
+  /* System */
+  .sys-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+  .sys-row:last-child{border-bottom:0;padding-bottom:0}
+  .sys-row:first-child{padding-top:0}
+  .sys-row .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+  .sys-row b{font-weight:500;display:block}
+  .sys-row small{color:var(--muted);font-size:13px}
+  .sys-row .meta{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+  .sys-row .meta span{display:block;color:var(--faint);font-size:12.5px;font-weight:400}
+
+  .sys-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  .sys-card h3{font-size:18px;font-weight:600;margin:0}
+  .sys-card .desc{color:var(--muted);font-size:14px;margin:4px 0 16px}
+  .sys-card .state{
+    color:var(--green-text);background:var(--green-soft);font-weight:500;font-size:12.5px;
+    display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;
+  }
+  .sys-card .state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .sys-card dl{margin:16px 0 0}
+  .sys-card dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+  .sys-card dt{color:var(--muted)}
+  .sys-card dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
+
+  .meter{display:grid;grid-template-columns:76px minmax(0,1fr) 52px;align-items:center;gap:14px;padding:9px 0}
+  .meter .bar{height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
+  .meter .bar i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .5s}
+  .meter .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+
+  .flow{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;
+    background:var(--soft);border-radius:12px;
+    padding:18px;line-height:2;overflow-wrap:anywhere;
+  }
+  .flow span{color:var(--muted)}
+  footer{color:var(--faint);font-size:13px;margin-top:28px}
+
+  /* Collapsed sidebar (desktop) */
+  @media (min-width:1101px){
+    .layout.collapsed{grid-template-columns:96px minmax(0,1fr)}
+    .layout.collapsed .sidebar{padding:32px 16px}
+    .layout.collapsed .brand{justify-content:center;padding:0 0 32px}
+    .layout.collapsed .brand-text,
+    .layout.collapsed .menu-label,
+    .layout.collapsed .nav-btn .nav-label,
+    .layout.collapsed .nav-btn .count,
+    .layout.collapsed .side-card{display:none}
+    .layout.collapsed .nav-btn{justify-content:center;padding:12px}
+  }
+
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+  @media (max-width:1280px){
+    .cols,.cols-even{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:1100px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    .sidebar{
+      display:none;position:fixed;left:0;top:0;width:290px;max-width:85vw;
+    }
+    body.nav-open .sidebar{
+      display:flex;box-shadow:0 20px 40px rgba(16,24,40,.18);
+      animation:slide-in .25s ease;
+    }
+    @keyframes slide-in{from{transform:translateX(-100%)}to{transform:none}}
+    .backdrop{
+      display:none;position:fixed;inset:0;z-index:40;
+      background:rgba(16,24,40,.5);
+    }
+    body.nav-open .backdrop{display:block}
+    .sys-grid{grid-template-columns:minmax(0,1fr)}
+    .defs{grid-template-columns:minmax(0,1fr);gap:16px}
+  }
+  @media (max-width:860px){
+    .stats{grid-template-columns:minmax(0,1fr);gap:16px}
+    .view{gap:16px}
+    .header{padding:12px 16px;gap:12px}
+    .content{padding:20px 16px 32px}
+    .panel,.stat{padding:20px}
+    .live span{display:none}
+    .profile span{display:none}
+  }
+  @media (max-width:640px){
+    .header-search{display:none}
+    .header-right{gap:10px}
+  }
+  @media (max-width:560px){
+    .table-wrap{overflow:visible}
+    table{min-width:0}
+    thead{display:none}
+    tr{display:block;padding:12px 0;border-bottom:1px solid var(--border)}
+    tr:last-child{border-bottom:0}
+    td{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 0;border:0;text-align:right}
+    td::before{content:attr(data-label);color:var(--muted);font-size:13px;text-align:left;flex:none}
+    td:first-child::before{display:none}
+    td:first-child{text-align:left;padding-bottom:6px}
+  }
+</style>
+</head>
+<body>
+<div class="layout" id="layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9.5 12l2 2 3.5-4"/></svg>
+      </span>
+      <span class="brand-text">
+        <h1>SecureEdge Lab</h1>
+        <p>Monitoring keamanan IoT</p>
+      </span>
+    </div>
+    <p class="menu-label">MENU</p>
+    <nav id="nav" aria-label="Navigasi">
+      <button class="nav-btn active" data-view="overview">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="nav-label">Overview</span>
+      </button>
+      <button class="nav-btn" data-view="devices">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3"/></svg>
+        <span class="nav-label">Devices</span>
+      </button>
+      <button class="nav-btn" data-view="alerts">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+        <span class="nav-label">Alerts</span> <span class="count" id="navCount">4</span>
+      </button>
+      <button class="nav-btn" data-view="system">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>
+        <span class="nav-label">System</span>
+      </button>
+    </nav>
+    <div class="side-card">
+      <b><i></i>Data simulasi</b>
+      <p>Frontend prototype. Belum terhubung ke MQTT dan backend.</p>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <main>
+    <header class="header">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Buka/tutup menu">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+      <div class="header-search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="headerSearch" type="search" placeholder="Cari device…" aria-label="Cari device">
+        <kbd>/</kbd>
+      </div>
+      <div class="header-right">
+        <span class="live" id="live"><i></i><span id="liveText">Live · simulasi</span></span>
+        <button class="btn" id="pauseBtn" type="button">Jeda</button>
+        <button class="icon-btn" id="bellBtn" type="button" aria-label="Lihat alert">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+          <span class="bell-count" id="bellCount">4</span>
+        </button>
+        <div class="profile"><span class="avatar" aria-hidden="true">M</span><span>Mazter</span></div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-head">
+        <h2 id="pageTitle">Overview</h2>
+        <p class="sub" id="pageSub">Kondisi device dan alert di lab saat ini.</p>
+      </div>
+
+      <!-- Overview -->
+      <section class="view" id="view-overview">
+        <div class="stats">
+          <div class="stat">
+            <div class="icon-box">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3"/></svg>
+            </div>
+            <div class="label">Devices online</div>
+            <div class="stat-row">
+              <div class="value" id="statOnline">5</div>
+              <span class="badge green" id="statOnlineNote">dari 8 device</span>
+            </div>
+          </div>
+          <div class="stat">
+            <div class="icon-box">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+            </div>
+            <div class="label">Alert aktif</div>
+            <div class="stat-row">
+              <div class="value" id="statAlerts">4</div>
+              <span class="badge red" id="statAlertsNote">1 critical</span>
+            </div>
+          </div>
+          <div class="stat">
+            <div class="icon-box">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></svg>
+            </div>
+            <div class="label">Telemetry masuk</div>
+            <div class="stat-row">
+              <div class="value"><span id="statTelemetry">—</span> <small>msg/menit</small></div>
+              <span class="badge green">MQTT aktif</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Suhu &amp; kelembapan</h3>
+                <p>ESP32 Sensor Suhu · ruang lab</p>
+              </div>
+              <div class="range" role="group" aria-label="Rentang waktu">
+                <button type="button" data-range="1" class="active">1 jam</button>
+                <button type="button" data-range="6">6 jam</button>
+                <button type="button" data-range="24">24 jam</button>
+              </div>
+            </div>
+            <div class="legend">
+              <span><i style="background:var(--orange)"></i>Suhu <b id="legendTemp">—</b></span>
+              <span><i style="background:var(--brand)"></i>Kelembapan <b id="legendHum">—</b></span>
+            </div>
+            <div class="chart-box">
+              <svg id="chart" viewBox="0 0 680 260" role="img" aria-label="Grafik suhu dan kelembapan lab">
+                <g id="grid"></g>
+                <path id="humArea" fill="var(--brand)" fill-opacity="0.1" stroke="none"/>
+                <path id="humLine" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                <path id="tempLine" fill="none" stroke="var(--orange)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                <line id="hoverLine" stroke="var(--faint)" stroke-dasharray="3 3" opacity="0"/>
+                <circle id="tempDot" r="4.5" fill="var(--orange)" stroke="var(--surface)" stroke-width="2"/>
+                <circle id="humDot" r="4.5" fill="var(--brand)" stroke="var(--surface)" stroke-width="2"/>
+              </svg>
+              <div class="tip" id="tip"></div>
+            </div>
+            <div class="chart-foot">
+              <div><b id="footTempAvg">—</b><span>Suhu rata-rata</span></div>
+              <div><b id="footTempMax">—</b><span>Suhu tertinggi</span></div>
+              <div><b id="footHumAvg">—</b><span>Kelembapan rata-rata</span></div>
+              <div><b id="footHumRange">—</b><span>Rentang kelembapan</span></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div><h3>Alert terbaru</h3></div>
+              <button class="link" type="button" data-goto="alerts">Lihat semua</button>
+            </div>
+            <div id="overviewAlerts"></div>
+          </div>
+        </div>
+
+        <div class="cols-even">
+          <div class="panel">
+            <div class="panel-head">
+              <div><h3>Devices</h3></div>
+              <button class="link" type="button" data-goto="devices">Lihat semua</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Device</th><th>Status</th><th>Terakhir terlihat</th><th>Trust</th></tr></thead>
+                <tbody id="overviewDevices"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div><h3>Status sistem</h3></div>
+              <button class="link" type="button" data-goto="system">Detail</button>
+            </div>
+            <div id="overviewSystem"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Devices -->
+      <section class="view" id="view-devices" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Semua device</h3>
+              <p id="deviceSummary"></p>
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="filter active" type="button" data-filter="all">Semua</button>
+            <button class="filter" type="button" data-filter="online">Online</button>
+            <button class="filter" type="button" data-filter="stale">Stale</button>
+            <button class="filter" type="button" data-filter="untrusted">Untrusted</button>
+            <input class="search" id="search" type="search" placeholder="Cari nama, IP, atau tipe device" aria-label="Cari device">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Device</th><th>Tipe</th><th>IP</th><th>Firmware</th><th>Status</th><th>Terakhir terlihat</th><th>Trust</th></tr></thead>
+              <tbody id="deviceTable"></tbody>
+            </table>
+            <div class="empty" id="deviceEmpty" hidden>Tidak ada device yang cocok.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h3>Status device</h3></div></div>
+          <div class="defs">
+            <div>
+              <span class="status online">Online</span>
+              <p>Telemetry masuk dalam 60 detik terakhir dan kredensial MQTT valid.</p>
+            </div>
+            <div>
+              <span class="status stale">Stale</span>
+              <p>Tidak ada telemetry lebih dari 5 menit. Kemungkinan mati atau kehilangan Wi-Fi.</p>
+            </div>
+            <div>
+              <span class="status untrusted">Untrusted</span>
+              <p>Belum terdaftar atau gagal autentikasi. Datanya ditolak sampai disetujui.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alerts -->
+      <section class="view" id="view-alerts" hidden>
+        <div class="cols-even">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Daftar alert</h3>
+                <p id="alertSummary"></p>
+              </div>
+            </div>
+            <div id="alertList"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>Detail</h3></div></div>
+            <div class="detail" id="alertDetail"></div>
+            <div class="actions">
+              <button class="btn primary" id="ackBtn" type="button">Tandai sudah ditangani</button>
+              <button class="btn" id="quarantineBtn" type="button">Karantina device</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- System -->
+      <section class="view" id="view-system" hidden>
+        <div class="sys-grid" id="systemCards"></div>
+
+        <div class="cols-even">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Raspberry Pi Gateway</h3>
+                <p>Penggunaan sumber daya saat ini</p>
+              </div>
+            </div>
+            <div id="meters"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h3>Layanan</h3></div></div>
+            <div id="systemList"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Alur data</h3>
+              <p>Rencana arsitektur SecureEdge Lab</p>
+            </div>
+          </div>
+          <div class="flow">
+            Device IoT <span>(ESP32)</span> → MQTT Broker <span>(Mosquitto)</span> → Backend <span>(FastAPI)</span> → Database <span>(PostgreSQL)</span> → Dashboard
+          </div>
+        </div>
+      </section>
+
+      <footer>SecureEdge Lab — project belajar cybersecurity, DevOps, dan IoT. Angka di halaman ini data simulasi.</footer>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var devices = [
+    {id:"gw-01",   name:"Raspberry Pi Gateway", type:"Gateway",       ip:"192.168.1.10", fw:"v2.4.1", status:"online",    lastSeen:4,    trust:98},
+    {id:"esp-01",  name:"ESP32 Sensor Suhu",    type:"Sensor",        ip:"192.168.1.21", fw:"v1.8.0", status:"online",    lastSeen:9,    trust:94},
+    {id:"esp-02",  name:"ESP32 Sensor Gerak",   type:"Sensor",        ip:"192.168.1.22", fw:"v1.8.0", status:"online",    lastSeen:14,   trust:92},
+    {id:"cam-01",  name:"ESP32-CAM Pintu",      type:"Kamera",        ip:"192.168.1.30", fw:"v1.5.2", status:"online",    lastSeen:22,   trust:88},
+    {id:"plug-01", name:"Smart Plug Lab",       type:"Aktuator",      ip:"192.168.1.41", fw:"v3.0.4", status:"online",    lastSeen:31,   trust:90},
+    {id:"esp-03",  name:"ESP32 Sensor Gas",     type:"Sensor",        ip:"192.168.1.23", fw:"v1.6.7", status:"stale",     lastSeen:780,  trust:76},
+    {id:"node-02", name:"MQTT Relay Node",      type:"Relay",         ip:"192.168.1.12", fw:"v2.1.0", status:"stale",     lastSeen:1260, trust:81},
+    {id:"unk-01",  name:"Unknown Device",       type:"Tidak dikenal", ip:"192.168.1.87", fw:"—",      status:"untrusted", lastSeen:47,   trust:12}
+  ];
+
+  var alerts = [
+    {id:1, sev:"critical", title:"Device tidak dikenal mencoba bergabung", meta:"Unknown Device · 192.168.1.87 · 2 menit lalu", acked:false,
+     detail:"Device dengan IP 192.168.1.87 mencoba terhubung ke broker MQTT tanpa kredensial yang terdaftar. Sudah 14 kali gagal autentikasi dalam 3 menit.",
+     rec:"Jangan setujui device ini. Cek perangkat baru di jaringan, ganti password MQTT, dan aktifkan allowlist MAC address di gateway."},
+    {id:2, sev:"high", title:"Banyak kegagalan login MQTT", meta:"MQTT Broker · 11 menit lalu", acked:false,
+     detail:"Broker mencatat 38 percobaan login gagal dalam 10 menit, padahal normalnya 0–2 per jam. Hampir semuanya dari satu alamat IP.",
+     rec:"Batasi percobaan login per IP, aktifkan TLS untuk MQTT, dan pastikan tidak ada kredensial default yang masih aktif."},
+    {id:3, sev:"medium", title:"Sensor gas berhenti mengirim data", meta:"ESP32 Sensor Gas · 13 menit lalu", acked:false,
+     detail:"Sensor gas tidak mengirim telemetry selama 13 menit, padahal biasanya tiap 10 detik. Kredensialnya valid, jadi kemungkinan masalah daya atau Wi-Fi.",
+     rec:"Periksa catu daya dan jarak ke access point. Kalau sering terulang, tambahkan watchdog timer di firmware."},
+    {id:4, sev:"medium", title:"Firmware kamera belum diperbarui", meta:"ESP32-CAM Pintu · 1 jam lalu", acked:false,
+     detail:"Kamera masih memakai firmware v1.5.2. Versi v1.7.0 menambal celah di endpoint streaming lokal, dan kamera ini menghadap area pintu.",
+     rec:"Update firmware di luar jam sibuk dan verifikasi checksum image sebelum flashing."}
+  ];
+
+  var services = [
+    {name:"MQTT Broker", sub:"Mosquitto", desc:"Menerima telemetry dari device lewat topic lab/#",
+     metric:"12 ms", metricLabel:"latensi",
+     rows:[["Latensi","12 ms"],["Client terhubung","6"],["Pesan ditolak","14"]]},
+    {name:"Backend API", sub:"FastAPI", desc:"Autentikasi, pembuatan alert, dan API untuk dashboard",
+     metric:"38 ms", metricLabel:"respons rata-rata",
+     rows:[["Respons rata-rata","38 ms"],["Uptime 30 hari","99,9%"],["Versi","v1.4.0"]]},
+    {name:"Database", sub:"PostgreSQL", desc:"Menyimpan device, telemetry, dan alert",
+     metric:"42 MB", metricLabel:"ukuran data",
+     rows:[["Ukuran data","42 MB"],["Koneksi aktif","8 / 100"],["Backup terakhir","48 menit lalu"]]}
+  ];
+
+  var titles = {
+    overview:["Overview","Kondisi device dan alert di lab saat ini."],
+    devices:["Devices","Semua device yang terdeteksi di jaringan lab."],
+    alerts:["Alerts","Kejadian yang perlu diperiksa."],
+    system:["System","Status MQTT, backend, dan database."]
+  };
+
+  var selectedAlert = 1;
+  var filter = "all";
+  var live = true;
+  var telemetry = 148;
+  var rangeHours = 1;
+  var gateway = {cpu:18, ram:41, disk:56, temp:52};
+  var env = [];
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  }); }
+  function fmt(n,d){ return n.toFixed(d).replace(".",","); }
+  function ago(sec){
+    if (sec < 60) return sec + " detik lalu";
+    if (sec < 3600) return Math.floor(sec/60) + " menit lalu";
+    return Math.floor(sec/3600) + " jam lalu";
+  }
+  function label(s){ return s === "online" ? "Online" : s === "stale" ? "Stale" : "Untrusted"; }
+  function activeAlerts(){ return alerts.filter(function(a){ return !a.acked; }); }
+
+  /* ---------- Navigasi ---------- */
+  function show(view){
+    ["overview","devices","alerts","system"].forEach(function(v){
+      $("view-" + v).hidden = v !== view;
+    });
+    document.querySelectorAll(".nav-btn").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-view") === view);
+    });
+    $("pageTitle").textContent = titles[view][0];
+    $("pageSub").textContent = titles[view][1];
+    document.body.classList.remove("nav-open");
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll(".nav-btn").forEach(function(b){
+    b.addEventListener("click", function(){ show(b.getAttribute("data-view")); });
+  });
+  document.querySelectorAll("[data-goto]").forEach(function(b){
+    b.addEventListener("click", function(){ show(b.getAttribute("data-goto")); });
+  });
+  $("menuBtn").addEventListener("click", function(){
+    if (window.innerWidth <= 1100) document.body.classList.toggle("nav-open");
+    else $("layout").classList.toggle("collapsed");
+  });
+  $("backdrop").addEventListener("click", function(){
+    document.body.classList.remove("nav-open");
+  });
+  $("bellBtn").addEventListener("click", function(){ show("alerts"); });
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target && e.target.tagName) || "";
+    if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA"){
+      e.preventDefault();
+      $("headerSearch").focus();
+    }
+  });
+
+  /* ---------- Statistik ---------- */
+  function renderStats(){
+    var online = devices.filter(function(d){ return d.status === "online"; }).length;
+    $("statOnline").textContent = online;
+    $("statOnlineNote").textContent = "dari " + devices.length + " device";
+    var act = activeAlerts();
+    var crit = act.filter(function(a){ return a.sev === "critical"; }).length;
+    $("statAlerts").textContent = act.length;
+    var note = $("statAlertsNote");
+    note.className = "badge " + (crit ? "red" : "green");
+    note.textContent = crit ? crit + " critical" : "tidak ada critical";
+    $("navCount").textContent = act.length;
+    $("navCount").style.display = act.length ? "" : "none";
+    $("bellCount").textContent = act.length;
+    $("bellCount").style.display = act.length ? "" : "none";
+    $("statTelemetry").textContent = telemetry;
+  }
+
+  /* ---------- Grafik ---------- */
+  function genEnv(hours){
+    var out = [], amp = hours === 1 ? 0.5 : hours === 6 ? 1.4 : 2.6;
+    for (var i = 0; i < 37; i++){
+      var phase = i / 36;
+      var wave = Math.sin(phase * Math.PI * (hours === 24 ? 2 : 1.2));
+      out.push({
+        t: Math.round((27.4 + wave * amp + (Math.random() - 0.5) * 0.35) * 10) / 10,
+        h: Math.round(Math.max(42, Math.min(86, 63 - wave * amp * 3.4 + (Math.random() - 0.5) * 2.2)))
+      });
+    }
+    return out;
+  }
+  env = genEnv(1);
+
+  var W = 680, H = 260, pL = 40, pR = 44, pT = 14, pB = 28;
+  function cx(i){ return pL + (W - pL - pR) * i / (env.length - 1); }
+  function cyT(v){ return pT + (H - pT - pB) * (1 - (v - 23) / 10); }
+  function cyH(v){ return pT + (H - pT - pB) * (1 - (v - 35) / 55); }
+
+  function renderChart(){
+    var g = "";
+    [24,27,30,33].forEach(function(v){
+      g += '<line x1="' + pL + '" x2="' + (W-pR) + '" y1="' + cyT(v) + '" y2="' + cyT(v) + '" stroke="var(--border)"/>' +
+           '<text x="' + (pL-7) + '" y="' + (cyT(v)+4) + '" text-anchor="end" font-size="11" fill="var(--muted)">' + v + '°</text>';
+    });
+    [40,55,70,85].forEach(function(v){
+      g += '<text x="' + (W-pR+7) + '" y="' + (cyH(v)+4) + '" font-size="11" fill="var(--muted)">' + v + '%</text>';
+    });
+    g += '<text x="' + pL + '" y="' + (H-6) + '" font-size="11" fill="var(--faint)">' +
+         (rangeHours === 1 ? "60 menit lalu" : rangeHours + " jam lalu") + '</text>' +
+         '<text x="' + (W-pR) + '" y="' + (H-6) + '" text-anchor="end" font-size="11" fill="var(--faint)">sekarang</text>';
+    $("grid").innerHTML = g;
+
+    $("tempLine").setAttribute("d", env.map(function(p,i){
+      return (i ? "L" : "M") + cx(i).toFixed(1) + " " + cyT(p.t).toFixed(1);
+    }).join(" "));
+    var humD = env.map(function(p,i){
+      return (i ? "L" : "M") + cx(i).toFixed(1) + " " + cyH(p.h).toFixed(1);
+    }).join(" ");
+    $("humLine").setAttribute("d", humD);
+    $("humArea").setAttribute("d",
+      humD + " L" + cx(env.length-1).toFixed(1) + " " + (H-pB) +
+      " L" + cx(0).toFixed(1) + " " + (H-pB) + " Z");
+
+    var last = env[env.length - 1];
+    $("tempDot").setAttribute("cx", cx(env.length-1)); $("tempDot").setAttribute("cy", cyT(last.t));
+    $("humDot").setAttribute("cx", cx(env.length-1));  $("humDot").setAttribute("cy", cyH(last.h));
+    $("legendTemp").textContent = fmt(last.t,1) + " °C";
+    $("legendHum").textContent = last.h + "%";
+
+    var tAvg = env.reduce(function(s,p){ return s+p.t; },0) / env.length;
+    var hAvg = env.reduce(function(s,p){ return s+p.h; },0) / env.length;
+    $("footTempAvg").textContent = fmt(tAvg,1) + " °C";
+    $("footTempMax").textContent = fmt(Math.max.apply(null, env.map(function(p){ return p.t; })),1) + " °C";
+    $("footHumAvg").textContent = Math.round(hAvg) + "%";
+    $("footHumRange").textContent =
+      Math.min.apply(null, env.map(function(p){ return p.h; })) + "–" +
+      Math.max.apply(null, env.map(function(p){ return p.h; })) + "%";
+  }
+
+  var chart = $("chart"), tip = $("tip");
+  function hover(e){
+    var r = chart.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * W;
+    var i = Math.max(0, Math.min(env.length-1, Math.round((x-pL)/(W-pL-pR)*(env.length-1))));
+    var p = env[i];
+    var mins = Math.round((env.length-1-i)/(env.length-1)*rangeHours*60);
+    var when = mins === 0 ? "sekarang" : mins < 60 ? mins + " menit lalu" : fmt(mins/60,1) + " jam lalu";
+    var line = $("hoverLine");
+    line.setAttribute("x1", cx(i)); line.setAttribute("x2", cx(i));
+    line.setAttribute("y1", pT); line.setAttribute("y2", H-pB);
+    line.setAttribute("opacity", "1");
+    tip.innerHTML = when + "<br>Suhu " + fmt(p.t,1) + " °C · Kelembapan " + p.h + "%";
+    tip.style.left = (cx(i)/W*r.width) + "px";
+    tip.style.top = (Math.min(cyT(p.t), cyH(p.h))/H*r.height) + "px";
+    tip.style.opacity = "1";
+  }
+  chart.addEventListener("mousemove", hover);
+  chart.addEventListener("touchmove", function(e){ if (e.touches[0]) hover(e.touches[0]); }, {passive:true});
+  chart.addEventListener("mouseleave", function(){
+    tip.style.opacity = "0";
+    $("hoverLine").setAttribute("opacity","0");
+  });
+  document.querySelectorAll("[data-range]").forEach(function(b){
+    b.addEventListener("click", function(){
+      rangeHours = Number(b.getAttribute("data-range"));
+      document.querySelectorAll("[data-range]").forEach(function(x){ x.classList.toggle("active", x === b); });
+      env = genEnv(rangeHours);
+      renderChart();
+    });
+  });
+
+  /* ---------- Devices ---------- */
+  function devCell(d){
+    return '<div class="dev-name">' + esc(d.name) + '</div><div class="dev-id mono">' + esc(d.id) + '</div>';
+  }
+  function statusCell(d){
+    return '<span class="status ' + d.status + '">' + label(d.status) + '</span>';
+  }
+  function trustCell(d){
+    return '<span class="trust' + (d.trust < 40 ? " low" : "") + '">' + d.trust + '</span>';
+  }
+  function renderOverviewDevices(){
+    var order = {untrusted:0, stale:1, online:2};
+    $("overviewDevices").innerHTML = devices.slice()
+      .sort(function(a,b){ return order[a.status] - order[b.status]; })
+      .slice(0,5)
+      .map(function(d){
+        return '<tr><td>' + devCell(d) + '</td>' +
+          '<td data-label="Status">' + statusCell(d) + '</td>' +
+          '<td data-label="Terakhir terlihat">' + ago(d.lastSeen) + '</td>' +
+          '<td data-label="Trust">' + trustCell(d) + '</td></tr>';
+      }).join("");
+  }
+  function renderDevices(){
+    var q = ($("search").value || "").toLowerCase().trim();
+    var rows = devices.filter(function(d){
+      if (filter !== "all" && d.status !== filter) return false;
+      return !q || (d.name + " " + d.type + " " + d.ip + " " + d.id).toLowerCase().indexOf(q) !== -1;
+    });
+    $("deviceTable").innerHTML = rows.map(function(d){
+      return '<tr><td>' + devCell(d) + '</td>' +
+        '<td data-label="Tipe">' + esc(d.type) + '</td>' +
+        '<td data-label="IP" class="mono">' + esc(d.ip) + '</td>' +
+        '<td data-label="Firmware" class="mono">' + esc(d.fw) + '</td>' +
+        '<td data-label="Status">' + statusCell(d) + '</td>' +
+        '<td data-label="Terakhir terlihat">' + ago(d.lastSeen) + '</td>' +
+        '<td data-label="Trust">' + trustCell(d) + '</td></tr>';
+    }).join("");
+    $("deviceEmpty").hidden = rows.length > 0;
+    var n = function(s){ return devices.filter(function(d){ return d.status === s; }).length; };
+    $("deviceSummary").textContent = devices.length + " device terdeteksi · " +
+      n("online") + " online · " + n("stale") + " stale · " + n("untrusted") + " untrusted";
+  }
+  document.querySelectorAll("[data-filter]").forEach(function(b){
+    b.addEventListener("click", function(){
+      filter = b.getAttribute("data-filter");
+      document.querySelectorAll("[data-filter]").forEach(function(x){ x.classList.toggle("active", x === b); });
+      renderDevices();
+    });
+  });
+  $("search").addEventListener("input", function(){
+    $("headerSearch").value = $("search").value;
+    renderDevices();
+  });
+  $("headerSearch").addEventListener("input", function(){
+    $("search").value = $("headerSearch").value;
+    renderDevices();
+  });
+  $("headerSearch").addEventListener("keydown", function(e){
+    if (e.key === "Enter") show("devices");
+  });
+
+  /* ---------- Alerts ---------- */
+  function alertRow(a){
+    return '<button type="button" class="alert-row' + (a.id === selectedAlert ? " selected" : "") +
+      '" data-alert="' + a.id + '">' +
+      '<span class="dot ' + a.sev + '"></span>' +
+      '<span><b>' + esc(a.title) + '</b><small>' + esc(a.meta) + '</small></span>' +
+      (a.acked ? '<span class="done badge green">Ditangani</span>' : '') +
+      '</button>';
+  }
+  function currentAlert(){
+    return alerts.filter(function(a){ return a.id === selectedAlert; })[0] || alerts[0];
+  }
+  function renderAlerts(){
+    $("overviewAlerts").innerHTML = alerts.slice(0,3).map(alertRow).join("");
+    $("alertList").innerHTML = alerts.map(alertRow).join("");
+    $("alertSummary").textContent = activeAlerts().length + " aktif dari " + alerts.length + " alert";
+    var a = currentAlert();
+    $("alertDetail").innerHTML =
+      '<p><b>' + esc(a.title) + '</b></p>' +
+      '<p>' + esc(a.detail) + '</p>' +
+      '<p class="rec"><b>Yang sebaiknya dilakukan:</b> ' + esc(a.rec) + '</p>';
+    $("ackBtn").disabled = a.acked;
+    $("ackBtn").textContent = a.acked ? "Sudah ditangani" : "Tandai sudah ditangani";
+    var unk = devices[7];
+    $("quarantineBtn").disabled = a.id !== 1 || unk.status !== "untrusted";
+    $("quarantineBtn").textContent = unk.status === "untrusted" ? "Karantina device" : "Device terkarantina";
+    document.querySelectorAll("[data-alert]").forEach(function(b){
+      b.addEventListener("click", function(){
+        selectedAlert = Number(b.getAttribute("data-alert"));
+        renderAlerts();
+        if (!$("view-overview").hidden) show("alerts");
+      });
+    });
+  }
+  $("ackBtn").addEventListener("click", function(){
+    currentAlert().acked = true;
+    renderAlerts(); renderStats();
+  });
+  $("quarantineBtn").addEventListener("click", function(){
+    devices[7].status = "stale";
+    devices[7].trust = 0;
+    renderAlerts(); renderStats(); renderDevices(); renderOverviewDevices();
+  });
+
+  /* ---------- System ---------- */
+  function sysRow(s){
+    return '<div class="sys-row"><span class="dot"></span>' +
+      '<span><b>' + esc(s.name) + '</b><small>' + esc(s.sub) + '</small></span>' +
+      '<span class="meta">' + esc(s.metric) + '<span>' + esc(s.metricLabel) + '</span></span></div>';
+  }
+  function renderSystem(){
+    $("overviewSystem").innerHTML = services.map(sysRow).join("");
+    $("systemList").innerHTML = services.map(sysRow).join("");
+    $("systemCards").innerHTML = services.map(function(s){
+      return '<div class="panel sys-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+          '<h3>' + esc(s.name) + '</h3><span class="state">Online</span></div>' +
+        '<p class="desc">' + esc(s.sub) + ' — ' + esc(s.desc) + '</p>' +
+        '<dl>' + s.rows.map(function(r){
+          return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
+        }).join("") + '</dl></div>';
+    }).join("");
+    var meters = [
+      ["CPU", gateway.cpu, gateway.cpu + "%"],
+      ["RAM", gateway.ram, gateway.ram + "%"],
+      ["Disk", gateway.disk, gateway.disk + "%"],
+      ["Suhu SoC", Math.round(gateway.temp/85*100), gateway.temp + " °C"]
+    ];
+    $("meters").innerHTML = meters.map(function(m){
+      return '<div class="meter"><span>' + m[0] + '</span>' +
+        '<span class="bar"><i style="width:' + m[1] + '%"></i></span>' +
+        '<span class="val">' + m[2] + '</span></div>';
+    }).join("");
+  }
+
+  /* ---------- Simulasi live ---------- */
+  function tick(){
+    if (!live) return;
+    telemetry = Math.max(110, Math.min(190, telemetry + Math.round((Math.random()-0.5)*14)));
+    var last = env[env.length-1];
+    env.push({
+      t: Math.round(Math.max(24, Math.min(32, last.t + (Math.random()-0.5)*0.3)) * 10) / 10,
+      h: Math.round(Math.max(42, Math.min(86, last.h + (Math.random()-0.5)*2)))
+    });
+    env.shift();
+    devices.forEach(function(d){
+      if (d.status === "online") d.lastSeen = Math.floor(Math.random()*35) + 2;
+      else d.lastSeen += 3;
+    });
+    gateway.cpu = Math.max(9, Math.min(38, gateway.cpu + Math.round((Math.random()-0.5)*8)));
+    gateway.ram = Math.max(36, Math.min(48, gateway.ram + Math.round((Math.random()-0.5)*3)));
+    gateway.temp = Math.max(48, Math.min(58, gateway.temp + Math.round((Math.random()-0.5)*2)));
+    renderStats(); renderChart(); renderOverviewDevices(); renderDevices(); renderSystem();
+  }
+  $("pauseBtn").addEventListener("click", function(){
+    live = !live;
+    $("pauseBtn").textContent = live ? "Jeda" : "Lanjutkan";
+    $("live").classList.toggle("paused", !live);
+    $("liveText").textContent = live ? "Live · simulasi" : "Dijeda";
+  });
+
+  renderStats(); renderChart(); renderOverviewDevices();
+  renderDevices(); renderAlerts(); renderSystem();
+  setInterval(tick, 2500);
+})();
+</script>
+</body>
+</html>
