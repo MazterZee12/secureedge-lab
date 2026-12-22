@@ -48,6 +48,7 @@ secureedge-lab-full-project/
 - Dashboard memakai gaya visual terinspirasi TailAdmin.
 - Data dashboard saat ini masih simulasi, belum terhubung ke API asli.
 - Stack backend dibangun dan dites bertahap selama MVP 14 hari.
+- - MQTT broker (Mosquitto) dan device simulator sudah berjalan lokal: simulator mengirim telemetry JSON tiap 5 detik ke topic `secureedge/devices/<device_id>/telemetry` dan terbukti diterima subscriber.
 
 ## Menjalankan frontend saja
 
