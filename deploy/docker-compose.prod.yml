@@ -1,0 +1,81 @@
+# SecureEdge Lab production stack for one small VPS.
+# Copy deploy/.env.example to deploy/.env and change every example value.
+# Only Caddy publishes HTTP/HTTPS. PostgreSQL, FastAPI, and MQTT stay
+# on the private Docker network / localhost until MQTT auth + TLS exist.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: secureedge-caddy
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../frontend:/srv/frontend:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: secureedge-mosquitto
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ../mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: secureedge-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-secureedge}
+      POSTGRES_USER: ${POSTGRES_USER:-secureedge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-secureedge} -d ${POSTGRES_DB:-secureedge}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ../backend
+    container_name: secureedge-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-secureedge}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/${POSTGRES_DB:-secureedge}
+      MQTT_ENABLED: "true"
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-30}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    restart: unless-stopped
+
+  simulator:
+    build: ../simulator
+    container_name: secureedge-simulator
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      DEVICE_ID: ${DEVICE_ID:-sensor-001}
+      PUBLISH_INTERVAL_SECONDS: ${PUBLISH_INTERVAL_SECONDS:-5}
+    depends_on:
+      - mosquitto
+    profiles: ["demo"]
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

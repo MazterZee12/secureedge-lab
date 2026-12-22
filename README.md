@@ -1,14 +1,70 @@
 # SecureEdge Lab
 
-IoT security monitoring lab with MQTT, FastAPI, DevSecOps, and local AI.
+SecureEdge Lab adalah lab monitoring dan keamanan IoT:
 
-## Why I built this
+`Device simulator -> MQTT/Mosquitto -> FastAPI -> PostgreSQL -> Dashboard + Alerts`
 
-I am learning cybersecurity, cloud/DevOps, AI, and IoT.
-This project connects those interests in one system instead of another regular website.
+## Struktur
 
-## Planned architecture
+```text
+secureedge-lab-full-project/
+├── frontend/
+│   ├── index.html
+│   └── assets/
+│       ├── css/style.css
+│       └── js/app.js
+├── backend/
+│   ├── app/
+│   ├── tests/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── requirements-dev.txt
+├── simulator/
+│   ├── device_simulator.py
+│   ├── Dockerfile
+│   └── requirements.txt
+├── mosquitto/
+│   └── mosquitto.conf
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── BACKEND.md
+│   ├── HOSTING.md
+│   └── ROADMAP_14_DAYS.md
+├── .github/workflows/
+│   ├── ci.yml
+│   └── pages.yml
+├── deploy/
+│   ├── Caddyfile
+│   ├── docker-compose.prod.yml
+│   └── .env.example
+├── .env.example
+├── .gitignore
+├── docker-compose.yml
+└── README.md
+```
 
-Device simulator -> MQTT broker -> FastAPI -> PostgreSQL -> React dashboard
+## Status
 
-Local Ollama will explain security alerts on my own laptop.
+- Dashboard memakai gaya visual terinspirasi TailAdmin.
+- Data dashboard saat ini masih simulasi, belum terhubung ke API asli.
+- Stack backend dibangun dan dites bertahap selama MVP 14 hari.
+
+## Menjalankan frontend saja
+
+Buka `frontend/index.html` di browser, atau jalankan server lokal dari folder `frontend`.
+
+## Menjalankan stack lokal
+
+1. Salin `.env.example` menjadi `.env`.
+2. Ganti password contoh di `.env`.
+3. Jalankan Docker Compose dari folder root project.
+4. Tes simulator, MQTT, API, database, dan alert satu per satu.
+
+Detail backend ada di `docs/BACKEND.md`.
+
+
+## Hosting
+
+- Frontend: GitHub Pages lewat `.github/workflows/pages.yml`.
+- Full stack: VPS + Docker Compose + Caddy lewat folder `deploy/`.
+- Langkah lengkap ada di `docs/HOSTING.md`.
