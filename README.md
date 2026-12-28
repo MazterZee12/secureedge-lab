@@ -77,3 +77,12 @@ Detail backend ada di `docs/BACKEND.md`.
 - Frontend: GitHub Pages lewat `.github/workflows/pages.yml`.
 - Full stack: VPS + Docker Compose + Caddy lewat folder `deploy/`.
 - Langkah lengkap ada di `docs/HOSTING.md`.
+
+## MQTT ingestion ke PostgreSQL (Day 3B)
+
+Backend FastAPI subscribe topic `secureedge/devices/+/telemetry`,
+memvalidasi payload telemetry, lalu menyimpannya ke tabel `telemetry`
+di PostgreSQL. Mosquitto dan PostgreSQL berjalan lewat Docker Compose;
+PostgreSQL container dipetakan ke `127.0.0.1:5433` agar tidak bentrok
+dengan PostgreSQL lokal. Bukti lokal 28 Desember 2026: 19 baris
+telemetry `sensor-001` tersimpan dan `GET /health` menjawab `ok`.
