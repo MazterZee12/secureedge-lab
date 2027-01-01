@@ -86,3 +86,16 @@ di PostgreSQL. Mosquitto dan PostgreSQL berjalan lewat Docker Compose;
 PostgreSQL container dipetakan ke `127.0.0.1:5433` agar tidak bentrok
 dengan PostgreSQL lokal. Bukti lokal 28 Desember 2026: 19 baris
 telemetry `sensor-001` tersimpan dan `GET /health` menjawab `ok`.
+
+## API telemetry dan device (Day 4)
+
+- `GET /api/devices` mengembalikan telemetry terakhir tiap device.
+- `GET /api/devices/{device_id}/telemetry?limit=20` mengembalikan
+  riwayat telemetry terbaru dulu. `limit` hanya 1-100, `device_id`
+  hanya huruf, angka, `-`, dan `_` maksimal 64 karakter. Device tidak
+  dikenal menjawab 404, input di luar aturan menjawab 422.
+- Query memakai parameter SQL, bukan menempel input ke string query.
+
+Bukti lokal 1 Januari 2027: pytest 9 passed, API mengembalikan
+`sensor-001` dan 3 baris telemetry terbaru, `limit=0` menjawab 422,
+device tidak dikenal menjawab 404.

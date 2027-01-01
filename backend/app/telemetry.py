@@ -2,6 +2,7 @@ import os
 from datetime import datetime
 
 import psycopg
+from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
 
@@ -52,3 +53,29 @@ def save_telemetry(item: Telemetry) -> None:
                 item.timestamp,
             ),
         )
+
+def list_devices() -> list[dict]:
+    with psycopg.connect(database_url(), row_factory=dict_row) as conn:
+        return conn.execute(
+            """
+            SELECT DISTINCT ON (device_id)
+                device_id, temperature_c, humidity_pct, battery_pct, recorded_at
+            FROM telemetry
+            ORDER BY device_id, recorded_at DESC, id DESC
+            """
+        ).fetchall()
+
+
+def list_device_telemetry(device_id: str, limit: int) -> list[dict]:
+    with psycopg.connect(database_url(), row_factory=dict_row) as conn:
+        return conn.execute(
+            """
+            SELECT id, device_id, temperature_c, humidity_pct, battery_pct,
+                   recorded_at, received_at
+            FROM telemetry
+            WHERE device_id = %s
+            ORDER BY recorded_at DESC, id DESC
+            LIMIT %s
+            """,
+            (device_id, limit),
+        ).fetchall()
