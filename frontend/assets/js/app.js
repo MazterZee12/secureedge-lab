@@ -281,9 +281,12 @@
     });
   }
   $("ackBtn").addEventListener("click", function(){
-    if (!currentAlert()) return;
-    currentAlert().acked = true;
-    renderAlerts(); renderStats();
+    var a = currentAlert();
+    if (!a) return;
+    fetch(API_BASE + "/api/alerts/" + a.id + "/ack", {method: "POST"})
+      .then(function(r){ if (!r.ok) throw new Error("API " + r.status); a.acked = true; })
+      .then(function(){ renderAlerts(); renderStats(); })
+      .catch(function(err){ console.error(err); });
   });
   $("quarantineBtn").addEventListener("click", function(){});
 
@@ -351,6 +354,23 @@
         env = rows.map(function(r){ return {t:r.temperature_c, h:r.humidity_pct}; });
         if (env.length === 1) env.push(env[0]);
         renderStats(); renderChart(); renderOverviewDevices(); renderDevices(); renderAlerts(); renderSystem();
+      })
+      .then(function(){
+        return fetch(API_BASE + "/api/alerts")
+          .then(function(r){ return r.ok ? r.json() : {alerts: []}; })
+          .then(function(data){
+            alerts = data.alerts.map(function(a){
+              return {
+                id: a.id, sev: a.severity, title: a.title,
+                meta: a.device_id + " - " + new Date(a.created_at).toLocaleString(),
+                detail: a.detail,
+                rec: "Periksa device dan kondisi ruangan, lalu tandai sudah ditangani.",
+                acked: a.acknowledged
+              };
+            });
+            if (!selectedAlert && alerts.length) selectedAlert = alerts[0].id;
+            renderStats(); renderAlerts();
+          });
       })
       .catch(function(err){
         $("liveText").textContent = "API offline";

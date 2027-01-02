@@ -5,7 +5,7 @@ import os
 import paho.mqtt.client as mqtt
 from pydantic import ValidationError
 
-from app.telemetry import Telemetry, save_telemetry
+from app.telemetry import Telemetry, evaluate_alerts, save_telemetry
 
 logger = logging.getLogger(__name__)
 TOPIC = "secureedge/devices/+/telemetry"
@@ -24,6 +24,7 @@ def on_message(client, userdata, message):
         logger.warning("Rejected telemetry on %s: %s", message.topic, exc)
         return
     save_telemetry(item)
+    evaluate_alerts(item)
     logger.info("Stored telemetry from %s", item.device_id)
 
 

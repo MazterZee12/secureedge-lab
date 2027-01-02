@@ -1,11 +1,21 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Path, Query
+import time
+from collections import defaultdict, deque
+
+from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.mqtt_client import start_mqtt
-from app.telemetry import init_db, list_device_telemetry, list_devices
+from app.telemetry import (
+    acknowledge_alert,
+    init_db,
+    list_alerts,
+    list_device_telemetry,
+    list_devices,
+)
 
 logging.basicConfig(level=logging.INFO)
 
@@ -48,3 +58,34 @@ def device_telemetry(
     if not rows:
         raise HTTPException(status_code=404, detail="device not found")
     return {"device_id": device_id, "telemetry": rows}
+
+_hits: dict[str, deque] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def security_and_rate_limit(request: Request, call_next):
+    now = time.monotonic()
+    ip = request.client.host if request.client else "unknown"
+    hits = _hits[ip]
+    while hits and now - hits[0] > 60:
+        hits.popleft()
+    if len(hits) >= 120:
+        return JSONResponse({"detail": "rate limit exceeded"}, status_code=429)
+    hits.append(now)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@app.get("/api/alerts")
+def alerts(limit: int = Query(default=50, ge=1, le=100)):
+    return {"alerts": list_alerts(limit)}
+
+
+@app.post("/api/alerts/{alert_id}/ack")
+def ack_alert(alert_id: int = Path(ge=1)):
+    if not acknowledge_alert(alert_id):
+        raise HTTPException(status_code=404, detail="alert not found")
+    return {"status": "acknowledged", "id": alert_id}

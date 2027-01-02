@@ -107,3 +107,11 @@ telemetry dari `GET /api/devices/{device_id}/telemetry?limit=20`.
 KPI, tabel device, dan grafik suhu/kelembapan memakai data PostgreSQL
 asli, diperbarui tiap 5 detik. Backend mengizinkan CORS hanya dari
 dashboard lokal port 5500.
+
+## Alert dan keamanan (Day 6)
+
+Backend membuat alert saat suhu >= 32 C, kelembapan >= 85%, atau
+baterai <= 20%. Alert aktif yang sama untuk device yang sama tidak
+diduplikasi. Dashboard membaca `GET /api/alerts` dan tombol tandai
+ditangani memanggil `POST /api/alerts/{id}/ack`. API memakai security
+headers dan rate limit 120 request per menit per IP.
