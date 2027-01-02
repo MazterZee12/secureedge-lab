@@ -1,42 +1,20 @@
 (function(){
   "use strict";
 
-  var devices = [
-    {id:"gw-01",   name:"Raspberry Pi Gateway", type:"Gateway",       ip:"192.168.1.10", fw:"v2.4.1", status:"online",    lastSeen:4,    trust:98},
-    {id:"esp-01",  name:"ESP32 Sensor Suhu",    type:"Sensor",        ip:"192.168.1.21", fw:"v1.8.0", status:"online",    lastSeen:9,    trust:94},
-    {id:"esp-02",  name:"ESP32 Sensor Gerak",   type:"Sensor",        ip:"192.168.1.22", fw:"v1.8.0", status:"online",    lastSeen:14,   trust:92},
-    {id:"cam-01",  name:"ESP32-CAM Pintu",      type:"Kamera",        ip:"192.168.1.30", fw:"v1.5.2", status:"online",    lastSeen:22,   trust:88},
-    {id:"plug-01", name:"Smart Plug Lab",       type:"Aktuator",      ip:"192.168.1.41", fw:"v3.0.4", status:"online",    lastSeen:31,   trust:90},
-    {id:"esp-03",  name:"ESP32 Sensor Gas",     type:"Sensor",        ip:"192.168.1.23", fw:"v1.6.7", status:"stale",     lastSeen:780,  trust:76},
-    {id:"node-02", name:"MQTT Relay Node",      type:"Relay",         ip:"192.168.1.12", fw:"v2.1.0", status:"stale",     lastSeen:1260, trust:81},
-    {id:"unk-01",  name:"Unknown Device",       type:"Tidak dikenal", ip:"192.168.1.87", fw:"—",      status:"untrusted", lastSeen:47,   trust:12}
-  ];
+  var devices = [];
 
-  var alerts = [
-    {id:1, sev:"critical", title:"Device tidak dikenal mencoba bergabung", meta:"Unknown Device · 192.168.1.87 · 2 menit lalu", acked:false,
-     detail:"Device dengan IP 192.168.1.87 mencoba terhubung ke broker MQTT tanpa kredensial yang terdaftar. Sudah 14 kali gagal autentikasi dalam 3 menit.",
-     rec:"Jangan setujui device ini. Cek perangkat baru di jaringan, ganti password MQTT, dan aktifkan allowlist MAC address di gateway."},
-    {id:2, sev:"high", title:"Banyak kegagalan login MQTT", meta:"MQTT Broker · 11 menit lalu", acked:false,
-     detail:"Broker mencatat 38 percobaan login gagal dalam 10 menit, padahal normalnya 0–2 per jam. Hampir semuanya dari satu alamat IP.",
-     rec:"Batasi percobaan login per IP, aktifkan TLS untuk MQTT, dan pastikan tidak ada kredensial default yang masih aktif."},
-    {id:3, sev:"medium", title:"Sensor gas berhenti mengirim data", meta:"ESP32 Sensor Gas · 13 menit lalu", acked:false,
-     detail:"Sensor gas tidak mengirim telemetry selama 13 menit, padahal biasanya tiap 10 detik. Kredensialnya valid, jadi kemungkinan masalah daya atau Wi-Fi.",
-     rec:"Periksa catu daya dan jarak ke access point. Kalau sering terulang, tambahkan watchdog timer di firmware."},
-    {id:4, sev:"medium", title:"Firmware kamera belum diperbarui", meta:"ESP32-CAM Pintu · 1 jam lalu", acked:false,
-     detail:"Kamera masih memakai firmware v1.5.2. Versi v1.7.0 menambal celah di endpoint streaming lokal, dan kamera ini menghadap area pintu.",
-     rec:"Update firmware di luar jam sibuk dan verifikasi checksum image sebelum flashing."}
-  ];
+  var alerts = [];
 
   var services = [
-    {name:"MQTT Broker", sub:"Mosquitto", desc:"Menerima telemetry dari device lewat topic lab/#",
-     metric:"12 ms", metricLabel:"latensi",
-     rows:[["Latensi","12 ms"],["Client terhubung","6"],["Pesan ditolak","14"]]},
-    {name:"Backend API", sub:"FastAPI", desc:"Autentikasi, pembuatan alert, dan API untuk dashboard",
-     metric:"38 ms", metricLabel:"respons rata-rata",
-     rows:[["Respons rata-rata","38 ms"],["Uptime 30 hari","99,9%"],["Versi","v1.4.0"]]},
-    {name:"Database", sub:"PostgreSQL", desc:"Menyimpan device, telemetry, dan alert",
-     metric:"42 MB", metricLabel:"ukuran data",
-     rows:[["Ukuran data","42 MB"],["Koneksi aktif","8 / 100"],["Backup terakhir","48 menit lalu"]]}
+    {name:"MQTT Broker", sub:"Mosquitto", desc:"Menerima telemetry dari device",
+     metric:"1883", metricLabel:"port lokal",
+     rows:[["Port","127.0.0.1:1883"],["Topic","secureedge/devices/+/telemetry"]]},
+    {name:"Backend API", sub:"FastAPI", desc:"API telemetry dan device untuk dashboard",
+     metric:"8000", metricLabel:"port lokal",
+     rows:[["Port","127.0.0.1:8000"],["Endpoint","/api/devices"]]},
+    {name:"Database", sub:"PostgreSQL", desc:"Menyimpan telemetry device",
+     metric:"5433", metricLabel:"port host",
+     rows:[["Port host","127.0.0.1:5433"],["Tabel","telemetry"]]}
   ];
 
   var titles = {
@@ -46,13 +24,13 @@
     system:["System","Status MQTT, backend, dan database."]
   };
 
-  var selectedAlert = 1;
+  var selectedAlert = null;
   var filter = "all";
   var live = true;
-  var telemetry = 148;
+  var telemetry = 0;
   var rangeHours = 1;
   var gateway = {cpu:18, ram:41, disk:56, temp:52};
-  var env = [];
+  var env = [{t:0,h:0},{t:0,h:0}];
 
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
@@ -121,19 +99,6 @@
   }
 
   /* ---------- Grafik ---------- */
-  function genEnv(hours){
-    var out = [], amp = hours === 1 ? 0.5 : hours === 6 ? 1.4 : 2.6;
-    for (var i = 0; i < 37; i++){
-      var phase = i / 36;
-      var wave = Math.sin(phase * Math.PI * (hours === 24 ? 2 : 1.2));
-      out.push({
-        t: Math.round((27.4 + wave * amp + (Math.random() - 0.5) * 0.35) * 10) / 10,
-        h: Math.round(Math.max(42, Math.min(86, 63 - wave * amp * 3.4 + (Math.random() - 0.5) * 2.2)))
-      });
-    }
-    return out;
-  }
-  env = genEnv(1);
 
   var W = 680, H = 260, pL = 40, pR = 44, pT = 14, pB = 28;
   function cx(i){ return pL + (W - pL - pR) * i / (env.length - 1); }
@@ -208,7 +173,7 @@
     b.addEventListener("click", function(){
       rangeHours = Number(b.getAttribute("data-range"));
       document.querySelectorAll("[data-range]").forEach(function(x){ x.classList.toggle("active", x === b); });
-      env = genEnv(rangeHours);
+      loadData();
       renderChart();
     });
   });
@@ -232,7 +197,7 @@
         return '<tr><td>' + devCell(d) + '</td>' +
           '<td data-label="Status">' + statusCell(d) + '</td>' +
           '<td data-label="Terakhir terlihat">' + ago(d.lastSeen) + '</td>' +
-          '<td data-label="Trust">' + trustCell(d) + '</td></tr>';
+          '<td data-label="Baterai">' + trustCell(d) + '</td></tr>';
       }).join("");
   }
   function renderDevices(){
@@ -248,7 +213,7 @@
         '<td data-label="Firmware" class="mono">' + esc(d.fw) + '</td>' +
         '<td data-label="Status">' + statusCell(d) + '</td>' +
         '<td data-label="Terakhir terlihat">' + ago(d.lastSeen) + '</td>' +
-        '<td data-label="Trust">' + trustCell(d) + '</td></tr>';
+        '<td data-label="Baterai">' + trustCell(d) + '</td></tr>';
     }).join("");
     $("deviceEmpty").hidden = rows.length > 0;
     var n = function(s){ return devices.filter(function(d){ return d.status === s; }).length; };
@@ -291,15 +256,22 @@
     $("alertList").innerHTML = alerts.map(alertRow).join("");
     $("alertSummary").textContent = activeAlerts().length + " aktif dari " + alerts.length + " alert";
     var a = currentAlert();
+    if (!a) {
+      $("alertDetail").innerHTML = "<p>Belum ada alert.</p>";
+      $("ackBtn").disabled = true;
+      $("ackBtn").textContent = "Tidak ada alert";
+      $("quarantineBtn").disabled = true;
+      $("quarantineBtn").textContent = "Karantina device";
+      return;
+    }
     $("alertDetail").innerHTML =
       '<p><b>' + esc(a.title) + '</b></p>' +
       '<p>' + esc(a.detail) + '</p>' +
       '<p class="rec"><b>Yang sebaiknya dilakukan:</b> ' + esc(a.rec) + '</p>';
     $("ackBtn").disabled = a.acked;
     $("ackBtn").textContent = a.acked ? "Sudah ditangani" : "Tandai sudah ditangani";
-    var unk = devices[7];
-    $("quarantineBtn").disabled = a.id !== 1 || unk.status !== "untrusted";
-    $("quarantineBtn").textContent = unk.status === "untrusted" ? "Karantina device" : "Device terkarantina";
+    $("quarantineBtn").disabled = true;
+    $("quarantineBtn").textContent = "Karantina device";
     document.querySelectorAll("[data-alert]").forEach(function(b){
       b.addEventListener("click", function(){
         selectedAlert = Number(b.getAttribute("data-alert"));
@@ -309,14 +281,11 @@
     });
   }
   $("ackBtn").addEventListener("click", function(){
+    if (!currentAlert()) return;
     currentAlert().acked = true;
     renderAlerts(); renderStats();
   });
-  $("quarantineBtn").addEventListener("click", function(){
-    devices[7].status = "stale";
-    devices[7].trust = 0;
-    renderAlerts(); renderStats(); renderDevices(); renderOverviewDevices();
-  });
+  $("quarantineBtn").addEventListener("click", function(){});
 
   /* ---------- System ---------- */
   function sysRow(s){
@@ -336,46 +305,67 @@
           return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
         }).join("") + '</dl></div>';
     }).join("");
+    var metersEl = $("meters");
+    var metersPanel = metersEl ? metersEl.closest(".panel") : null;
+    if (metersPanel) metersPanel.remove();
     var meters = [
       ["CPU", gateway.cpu, gateway.cpu + "%"],
       ["RAM", gateway.ram, gateway.ram + "%"],
       ["Disk", gateway.disk, gateway.disk + "%"],
       ["Suhu SoC", Math.round(gateway.temp/85*100), gateway.temp + " °C"]
     ];
-    $("meters").innerHTML = meters.map(function(m){
+    if ($("meters")) $("meters").innerHTML = meters.map(function(m){
       return '<div class="meter"><span>' + m[0] + '</span>' +
         '<span class="bar"><i style="width:' + m[1] + '%"></i></span>' +
         '<span class="val">' + m[2] + '</span></div>';
     }).join("");
   }
 
-  /* ---------- Simulasi live ---------- */
-  function tick(){
+  /* ---------- Data API asli ---------- */
+  var API_BASE = "http://127.0.0.1:8000";
+  function loadData(){
     if (!live) return;
-    telemetry = Math.max(110, Math.min(190, telemetry + Math.round((Math.random()-0.5)*14)));
-    var last = env[env.length-1];
-    env.push({
-      t: Math.round(Math.max(24, Math.min(32, last.t + (Math.random()-0.5)*0.3)) * 10) / 10,
-      h: Math.round(Math.max(42, Math.min(86, last.h + (Math.random()-0.5)*2)))
-    });
-    env.shift();
-    devices.forEach(function(d){
-      if (d.status === "online") d.lastSeen = Math.floor(Math.random()*35) + 2;
-      else d.lastSeen += 3;
-    });
-    gateway.cpu = Math.max(9, Math.min(38, gateway.cpu + Math.round((Math.random()-0.5)*8)));
-    gateway.ram = Math.max(36, Math.min(48, gateway.ram + Math.round((Math.random()-0.5)*3)));
-    gateway.temp = Math.max(48, Math.min(58, gateway.temp + Math.round((Math.random()-0.5)*2)));
-    renderStats(); renderChart(); renderOverviewDevices(); renderDevices(); renderSystem();
+    fetch(API_BASE + "/api/devices")
+      .then(function(r){ if (!r.ok) throw new Error("API " + r.status); return r.json(); })
+      .then(function(data){
+        devices = data.devices.map(function(d){
+          var seen = Math.max(0, Math.round((Date.now() - new Date(d.recorded_at)) / 1000));
+          return {
+            id: d.device_id, name: d.device_id, type: "Sensor", ip: "-", fw: "-",
+            status: seen <= 60 ? "online" : "stale", lastSeen: seen, trust: d.battery_pct,
+            temperature_c: d.temperature_c, humidity_pct: d.humidity_pct
+          };
+        });
+        if (!devices.length) {
+          env = [{t:0,h:0},{t:0,h:0}]; telemetry = 0;
+          renderStats(); renderChart(); renderOverviewDevices(); renderDevices(); renderAlerts(); renderSystem();
+          return null;
+        }
+        return fetch(API_BASE + "/api/devices/" + encodeURIComponent(devices[0].id) + "/telemetry?limit=20")
+          .then(function(r){ if (!r.ok) throw new Error("API " + r.status); return r.json(); });
+      })
+      .then(function(data){
+        if (!data) return;
+        var rows = data.telemetry.slice().reverse();
+        telemetry = rows.length;
+        env = rows.map(function(r){ return {t:r.temperature_c, h:r.humidity_pct}; });
+        if (env.length === 1) env.push(env[0]);
+        renderStats(); renderChart(); renderOverviewDevices(); renderDevices(); renderAlerts(); renderSystem();
+      })
+      .catch(function(err){
+        $("liveText").textContent = "API offline";
+        console.error(err);
+      });
   }
   $("pauseBtn").addEventListener("click", function(){
     live = !live;
     $("pauseBtn").textContent = live ? "Jeda" : "Lanjutkan";
     $("live").classList.toggle("paused", !live);
-    $("liveText").textContent = live ? "Live · simulasi" : "Dijeda";
+    $("liveText").textContent = live ? "Live - API" : "Dijeda";
   });
 
   renderStats(); renderChart(); renderOverviewDevices();
   renderDevices(); renderAlerts(); renderSystem();
-  setInterval(tick, 2500);
+  loadData();
+  setInterval(loadData, 5000);
 })();

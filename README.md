@@ -99,3 +99,11 @@ telemetry `sensor-001` tersimpan dan `GET /health` menjawab `ok`.
 Bukti lokal 1 Januari 2027: pytest 9 passed, API mengembalikan
 `sensor-001` dan 3 baris telemetry terbaru, `limit=0` menjawab 422,
 device tidak dikenal menjawab 404.
+
+## Dashboard terhubung API (Day 5)
+
+Dashboard mengambil daftar device dari `GET /api/devices` dan riwayat
+telemetry dari `GET /api/devices/{device_id}/telemetry?limit=20`.
+KPI, tabel device, dan grafik suhu/kelembapan memakai data PostgreSQL
+asli, diperbarui tiap 5 detik. Backend mengizinkan CORS hanya dari
+dashboard lokal port 5500.
