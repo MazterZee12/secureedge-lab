@@ -115,3 +115,9 @@ baterai <= 20%. Alert aktif yang sama untuk device yang sama tidak
 diduplikasi. Dashboard membaca `GET /api/alerts` dan tombol tandai
 ditangani memanggil `POST /api/alerts/{id}/ack`. API memakai security
 headers dan rate limit 120 request per menit per IP.
+
+## Docker full-stack (Day 7)
+
+Jalankan seluruh lab: docker compose --profile demo up -d --build
+
+Service: Mosquitto 1883, PostgreSQL host 5433, FastAPI 8000, dashboard 5500, simulator pada profile demo. Backend dan simulator berjalan sebagai user non-root.

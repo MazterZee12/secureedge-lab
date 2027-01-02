@@ -64,5 +64,14 @@ services:
     profiles: ["demo"]
     restart: unless-stopped
 
+  frontend:
+    build: ./frontend
+    container_name: secureedge-frontend
+    ports:
+      - "127.0.0.1:5500:80"
+    depends_on:
+      - backend
+
 volumes:
   postgres-data:
+
