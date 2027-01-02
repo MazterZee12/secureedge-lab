@@ -121,3 +121,20 @@ headers dan rate limit 120 request per menit per IP.
 Jalankan seluruh lab: docker compose --profile demo up -d --build
 
 Service: Mosquitto 1883, PostgreSQL host 5433, FastAPI 8000, dashboard 5500, simulator pada profile demo. Backend dan simulator berjalan sebagai user non-root.
+
+## Arsitektur dan demo (Day 8)
+
+Alur data: simulator atau device mengirim telemetry JSON ke Mosquitto lewat MQTT, FastAPI memvalidasi dan menyimpan ke PostgreSQL, aturan alert dievaluasi di backend, lalu dashboard membaca API tiap 5 detik.
+
+Demo lokal:
+
+1. Salin .env.example menjadi .env dan ganti password lokal.
+2. Jalankan docker compose --profile demo up -d --build
+3. Buka dashboard di http://127.0.0.1:5500
+4. API tersedia di http://127.0.0.1:8000/health dan http://127.0.0.1:8000/api/devices
+
+Keamanan yang sudah diterapkan: validasi telemetry dan input API, SQL berparameter, CORS hanya dashboard lokal, security headers, rate limit, container backend dan simulator non-root, secret hanya di .env lokal, dan gitleaks pre-commit.
+
+Hasil scan 2 Januari 2027: pip-audit tidak menemukan kerentanan dikenal pada dependency backend. Bandit memindai 276 baris kode backend dan simulator dengan 0 temuan medium dan 0 high.
+
+Batasan jujur: MQTT masih anonim untuk lab lokal dan hanya bind 127.0.0.1. Sebelum dipakai di jaringan nyata, tambahkan autentikasi MQTT, TLS, dan API key.
